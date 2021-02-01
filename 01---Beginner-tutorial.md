@@ -1,4 +1,4 @@
-In this tutorial, a simple Unity screen will be implemented which is communicating with a LEGO EV3 motor which is powered by a Raspberry Pi + BrickPi combo through UDP. The communication is bidirectional, meaning Unity is sending messages to the motor and the motor can also send packages to Unity.
+In this tutorial, a simple Unity screen will be implemented which is communicating with a LEGO EV3 motor which is powered by a Raspberry Pi + BrickPi combo through [UDP](https://searchnetworking.techtarget.com/definition/UDP-User-Datagram-Protocol#:~:text=UDP%20(User%20Datagram%20Protocol)%20is,provided%20by%20the%20receiving%20party.). The communication is bidirectional, meaning Unity is sending messages to the motor and the motor can also send packages to Unity.
 
 ### Step 1 - Hardware setup and prerequisites
 
@@ -25,4 +25,38 @@ Make sure that the Raspberry Pi is connecting to the wireless network before loa
 3. Select `3 Boot Options`
 4. Select `B2 Wait for Network at Boot` and select `Yes`
 5. Save and restart the RPI
+
+### Step 3 - Raspberry Pi programming
+
+This system has two parts: 
+* A program is running on the Raspberry Pi, taking commands from the Unity program and able to send messages to Unity
+* The Unity program which is able to send data to the Raspberry Pi, therefore also actuating the motors and listening to incoming data from the Raspberry Pi
+
+In this step we will implement the first part, the side of the Raspberry Pi. On how to develop with BrickPi by using python please visit their [official documentation/examples](https://github.com/DexterInd/BrickPi3/tree/master/Software/Python/Examples)! This tutorial will also take codes from examples which can be found there.
+
+1. SSH into the RPI
+2. Create a python script called `unity_motor.py`
+3. Add the following lines:
+
+```python
+#!/usr/bin/env python
+from __future__ import print_function # use python 3 syntax but make it compatible with python 2
+from __future__ import division
+
+import brickpi3 # import the BrickPi3 drivers
+import socket # import the socket library to communicate using UDP protocol
+```
+The lines except the last one are needed for the BrickPi3 system. The socket library lets us use the UDP protocol and bind to a socket.
+
+4. Add the following lines below (explained in the comments):
+
+```python
+BP = brickpi3.BrickPi3() # Create an instance of the BrickPi3 class. BP will be the BrickPi3 object.
+BP.set_led(0) # For indicating succesful setup, we turn off the LED here at the beginning and turn it on if the system is succesfully set up
+```
+
+### Step ? - Running the system
+
+
+### Optional: Run the RPI script on startup
 
