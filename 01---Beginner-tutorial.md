@@ -45,8 +45,10 @@ from __future__ import division
 
 import brickpi3 # import the BrickPi3 drivers
 import socket # import the socket library to communicate using UDP protocol
+import threading # using threading to listen to UDP messages
+import time
 ```
-The lines except the last one are needed for the BrickPi3 system. The socket library lets us use the UDP protocol and bind to a socket.
+The lines except the last three are needed for the BrickPi3 system. The socket library lets us use the UDP protocol and bind to a socket. The threading library will be used to start a thread to listen to incoming messages. The time library will allow us to slow the running of the main loop down a little bit, so the Raspberry PI CPU is not overloaded.
 
 4. Add the following lines below (explained in the comments):
 
@@ -54,6 +56,41 @@ The lines except the last one are needed for the BrickPi3 system. The socket lib
 BP = brickpi3.BrickPi3() # Create an instance of the BrickPi3 class. BP will be the BrickPi3 object.
 BP.set_led(0) # For indicating succesful setup, we turn off the LED here at the beginning and turn it on if the system is succesfully set up
 ```
+
+5. Add the following lines below (explained in the comments):
+
+```python
+print("Setting up UDP connection...")
+
+# Unity program
+SERVER_IP = '192.168.0.101'
+SERVER_PORT = 5013
+
+# Raspberry Pi
+CLIENT_IP = '192.168.0.200'
+CLIENT_PORT = 5011
+
+# Create the socket
+sock = socket.socket(socket.AF_INET, # Internet - given, don't change it
+                     socket.SOCK_DGRAM) # UDP - given, don't change it
+
+# Bind to the socket
+sock.bind((CLIENT_IP, CLIENT_PORT))
+
+print("UDP connection set up!")
+```
+
+The ports can be changed (See later) but is not necessary. Keep them like this for the tutorial.
+
+6. Add the function which will be executed once a UDP message arrives:
+
+```python
+def moveMotor():
+    target = BP.get_motor_encoder(BP.PORT_B) + 90 # Read the position of the motor and add 90 degrees, so in the next line it will be moved by 90 degrees
+    BP.set_motor_position(BP.PORT_B, target)
+```
+
+7. 
 
 ### Step ? - Running the system
 
