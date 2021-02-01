@@ -80,9 +80,9 @@ sock.bind((CLIENT_IP, CLIENT_PORT))
 print("UDP connection set up!")
 ```
 
-The ports can be changed (See later) but is not necessary. Keep them like this for the tutorial.
+The ports can be changed (See later) but it is not necessary. Keep them like this for the tutorial.
 
-6. Add the function which will be executed once a UDP message arrives:
+6. Add the function which will be executed once the right UDP message arrives:
 
 ```python
 def moveMotor():
@@ -90,7 +90,70 @@ def moveMotor():
     BP.set_motor_position(BP.PORT_B, target)
 ```
 
-7. 
+7. Add the message callback function and the receive message functions which will run on its own thread later:
+
+```python
+def messageCallback(data):
+    message = data.decode("utf-8")
+    print(message)
+
+    if message == 'move':
+        moveMotor()
+    
+def receiveMsg():
+    while True:
+        data, addr = sock.recvfrom(1024) # buffer size is 1024 bytes
+        if (addr[0] == SERVER_IP):
+            messageCallback(data)
+```
+
+8. Add the main function and its main loop to the program:
+
+```python
+def main():
+    try:
+        try:
+            BP.offset_motor_encoder(BP.PORT_B, BP.get_motor_encoder(BP.PORT_B))
+        except IOError as error:
+            print(error)
+
+        # Starting a thread which is listening to the UDP messages until the program is closed
+        receiveMsgThread = threading.Thread(target=receiveMsg, args=())
+        receiveMsgThread.daemon = True # Making the Thread daemon, so it stops when the main program has quit
+        receiveMsgThread.start()
+
+        BP.set_led(100) # Light up the LED to show the setup is successful
+        print("Main loop running...")
+    
+        while True:       
+            value_motor = BP.get_motor_encoder(BP.PORT_B) # get the position of the motor
+            value_motor = str(value_motor) # turn it into a string, so it can be sent through UDP
+
+            udp_message = str.encode(f"{value_motor}")
+            sock.sendto(udp_message, (SERVER_IP, SERVER_PORT))
+            time.sleep(0.01) # Without sleep the system logs and sends data to the server ~820 times per second (820 Hz)
+
+    except KeyboardInterrupt: # except the program gets interrupted by Ctrl+C on the keyboard.
+        sock.close() # close the UDP socket
+        print('\nsocket closed')
+        BP.reset_all()        # Unconfigure the sensors, disable the motors, and restore the LED to the control of the BrickPi3 firmware.
+        print('program stopped')
+
+if __name__ == "__main__":
+    main()
+
+```
+
+The BrickPi system works in a similar fashion to the Arduino. It runs the main never-ending loop (`while True:`) In this main loop the position of the motor is constantly read and sent to the Unity program, which moves the cube accordingly. When the program has quit (by pressing Ctrl+C the socket is closed and the sensors are unconfigured. Much of this code is from the previously mentioned examples from the [BrickPi3 examples](https://github.com/DexterInd/BrickPi3/tree/master/Software/Python/Examples).
+
+That's it for the Raspberry Pi script. What this easy script does is:
+* Listens to UDP messages
+* If the message says 'move' it moves the motor by 90 degrees
+* It constantly sends the motor rotation data to Unity (we have to implement the Unity part, so it receives the message and moves the cube)
+
+### Step 4 - Unity programming
+
+So the Raspbery Pi script is ready, now let's create a Unity program which moves a Cube based on the status of the motor and moves the motor if a key is pressed on the keyboard. All this will be done by sending UDP packages between Unity and the Raspberry Pi.
 
 ### Step ? - Running the system
 
